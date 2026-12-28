@@ -9,6 +9,10 @@ package gives Grok Bot the family memory loop — **context before work**,
 portable skills, a hosted MCP connector, and an `AGENTS.md` autopilot. It
 is **not** the [Grok Build](https://grok.com) plugin.
 
+Targets version 5 of the [Reqall plugin feature list](https://github.com/ReqallSystem/plugins/blob/main/doc/FEATURES.md).
+Without hooks everything the agent does here is asked, not enforced: see
+[Conformance](#conformance).
+
 Sibling of [claude-plugin](https://github.com/ReqallSystem/claude-plugin),
 [hermes-plugin](https://github.com/ReqallSystem/hermes-plugin), and
 [grok-plugin](https://github.com/ReqallSystem/grok-plugin). Those packages
@@ -24,7 +28,8 @@ fallback — are intentionally skipped.
 - Not Grok Build. Do not run `grok plugin marketplace add`,
   `grok plugin install`, or edit `~/.grok/config.toml`.
 - Not a Claude Code `/plugin` marketplace install.
-- Not the older rules-only [cursor-plugin](https://github.com/ReqallSystem/cursor-plugin).
+- Not the [cursor-plugin](https://github.com/ReqallSystem/cursor-plugin) for the Cursor editor and CLI, which
+  has hooks.
 
 ## Install
 
@@ -36,8 +41,7 @@ of 2026-08-28 (verified: native HTTP connector `user-Reqall` connected
 with 18 tools). Add `https://www.reqall.net/mcp` from **Plugins** or
 **Customize → MCPs** and finish the Authorize card.
 
-API key Bearer or a token from `reqall login` remains a **fallback**,
-not the primary setup.
+An API key Bearer remains a **fallback**, not the primary setup.
 
 ### Cursor redirect URIs (reference for other hosts)
 
@@ -59,11 +63,10 @@ same way:
 4. Confirm the connector appears under Installed (Grok Bot shows it as
    `user-Reqall` when connected).
 
-### 2. Fallback: API key or `reqall login` token
+### 2. Fallback: API key
 
 If OAuth is unavailable on a given host, create a key at
-[reqall.net](https://www.reqall.net) or reuse a token from `reqall login`
-on a local CLI. Store it in Grok Bot’s **secure secret card** or your
+[reqall.net](https://www.reqall.net). Store it in Grok Bot’s **secure secret card** or your
 shell environment as `REQALL_API_KEY`. Never paste the key into chat or
 commit it to a repo.
 
@@ -161,32 +164,59 @@ https://github.com/ReqallSystem/plugins/blob/main/doc/PROJECT_NAMING.md
 
 | Skill | Purpose |
 |-------|---------|
-| `reqall-context` | Bind the project, semantic search, list open records, subscribe/poll, optional impact |
+| `reqall-context` | Bind the project, recall relevant records with bodies, unfinished work and procedures, subscribe/poll, check implications |
 | `reqall-intend` | Record agreed intent (one spec or arch plus links) before starting work |
 | `reqall-document` | Persist one meaningful work item with inline links |
 | `reqall-persist` | Classify and persist the whole session, reconcile intent, verify writes |
 | `reqall-triage` | Incoming issue intake with priority and duplicate check |
 | `reqall-review` | Interactive review of open records |
-| `reqall-sleep` | Compress memory (consolidate / split / compact / skip / crosslink / promote / discard) |
+| `reqall-check` | Find missing links and specs that look finished |
+| `reqall-dream` | Generate ideas from a sample of project memory |
+| `reqall-sleep` | Compress memory (consolidate / split / compact / skip / crosslink / promote / discard) and review dreams |
 
-`reqall-triage`, `reqall-review`, and `reqall-sleep` are user-invoked
-(`disable-model-invocation`). `reqall-context`, `reqall-intend`, and
-`reqall-persist` are also driven by `AGENTS.md` on non-trivial work.
+`reqall-triage`, `reqall-review`, `reqall-check`, `reqall-dream` and
+`reqall-sleep` are user-invoked (`disable-model-invocation`).
+`reqall-context`, `reqall-intend`, `reqall-document` and `reqall-persist` are
+also driven by `AGENTS.md` on non-trivial work.
+
+## Conformance
+
+*Yes* means it works when you ask for it, or without anyone having to remember;
+*Partly* means the skills and `AGENTS.md` instruct the agent, which can still
+skip it. *No* means it is missing.
+
+| Feature | Answer | Notes |
+|---------|--------|-------|
+| F1 Install and connect | Partly | The plugin adds the skills and the MCP connector; you add `AGENTS.md` to a project yourself. `REQALL_URL` for self-hosting |
+| F2 Sign in | Yes | Browser sign-in through the connector card; `REQALL_API_KEY` as fallback |
+| F3 Status | No | The connector list shows the sign-in; nothing shows the bound project or unsaved work |
+| F4 Context before work | Partly | `AGENTS.md` and `reqall-context` |
+| F5 Recall before a change | Partly | `AGENTS.md` and `reqall-context` |
+| F6 Intent before work | Partly | `reqall-intend` |
+| F7 Notes during work | Partly | `reqall-document` |
+| F8 Save at the end | Partly | `reqall-persist`; nothing holds the turn |
+| F9 Reconcile against intent | Partly | Part of `reqall-persist` |
+| F10 Know what is unsaved | Partly | The agent goes back over the turn; nothing tracks work |
+| F11 Tell work from noise | Partly | Stated in `AGENTS.md` and `reqall-persist` |
+| F12 Survive context loss | Partly | `reqall-context` is asked for again after the conversation is resumed or shortened |
+| F13 Delegated agents | Partly | `AGENTS.md` asks the agent to pass the project and label on and to check reports |
+| F14 Updates from elsewhere | Partly | The agent subscribes once and polls on later turns |
+| F15 Triage | Yes | `reqall-triage` |
+| F16 Review | Yes | `reqall-review` |
+| F17 Sleep | Yes | `reqall-sleep`, including dream review |
+| F18 Check | Yes | `reqall-check` |
+| F19 Dream | Yes | `reqall-dream` |
 
 ## MCP operations
 
-The hosted server exposes (host prefixes may vary):
+The skills prefer the tools that do a whole workflow in one call (`recall`,
+`unfinished`, `implications`, `remember`, `reconcile`) and fall back to single
+operations (`search`, `list_records`, `impact`, `upsert_record`, `upsert_link`)
+on servers without them. Host prefixes may vary.
 
-`search`, `upsert_project`, `upsert_record`, `get_record`, `list_records`,
-`upsert_link`, `list_links`, `impact`, `sleep_candidates`, `sleep_apply`,
-`list_projects`, `list_shares`, `subscribe_project`, `poll_subscriptions`,
-`unsubscribe_project`, `list_subscriptions`.
-
-`upsert_record` accepts inline `links[]` (at most 20). Prefer that over a
-separate `upsert_link` call; check each per-link result (`created` /
-`existing` / `error`) and read back with `list_links`. Never tell the
-user work was persisted if the record write failed or a required link
-errored.
+`remember` and `upsert_record` accept inline `links[]` (at most 20). Each link
+reports `created`, `existing` or `error`; the agent is told not to call work
+saved when a write or a required link failed.
 
 Destructive ops (`delete_record`, `delete_link`, `share_project`,
 `revoke_share`, `delete_project`, `merge_projects`) only when the user

@@ -1,6 +1,6 @@
 {
   "name": "reqall",
-  "version": "2026.10.4",
+  "version": "2026.12.28",
   "description": "Persistent semantic memory for Grok Bot — skills and hosted Reqall MCP",
   "author": {
     "name": "ReqallSystem"
@@ -21,7 +21,7 @@
       "REQALL_API_KEY": {
         "type": "string",
         "title": "Reqall API key",
-        "description": "Optional fallback Bearer token from your Reqall account or `reqall login`. Prefer native MCP OAuth; set this only when OAuth is unavailable on the host."
+        "description": "Optional fallback Bearer token from your Reqall account. Prefer native MCP OAuth; set this only when OAuth is unavailable on the host."
       },
       "REQALL_URL": {
         "type": "string",

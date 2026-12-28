@@ -13,59 +13,23 @@ const REQUIRED_SKILLS = [
   'reqall-document',
   'reqall-triage',
   'reqall-review',
-  'reqall-sleep'
+  'reqall-sleep',
+  'reqall-check',
+  'reqall-dream'
 ]
 
-const CONTEXT_OPS = [
-  'upsert_project',
-  'search',
-  'list_records',
-  'get_record',
-  'list_links',
-  'impact',
-  'subscribe_project',
-  'poll_subscriptions'
-]
-const INTEND_OPS = [
-  'upsert_project',
-  'search',
-  'get_record',
-  'upsert_record',
-  'upsert_link',
-  'list_links'
-]
-const PERSIST_OPS = [
-  'upsert_project',
-  'search',
-  'list_records',
-  'upsert_record',
-  'upsert_link',
-  'list_links'
-]
-const DOCUMENT_OPS = [
-  'upsert_project',
-  'search',
-  'upsert_record',
-  'upsert_link',
-  'list_links'
-]
-const TRIAGE_OPS = [
-  'upsert_project',
-  'search',
-  'list_records',
-  'upsert_record',
-  'upsert_link',
-  'list_links'
-]
-const REVIEW_OPS = [
-  'upsert_project',
-  'list_records',
-  'get_record',
-  'upsert_record',
-  'upsert_link',
-  'list_links'
-]
-const SLEEP_OPS = ['upsert_project', 'sleep_candidates', 'sleep_apply']
+// Each skill names the intent tools it prefers and the older-server fallback.
+const SKILL_OPS = {
+  'reqall-context': ['upsert_project', 'recall', 'search', 'unfinished', 'list_records', 'get_record', 'implications', 'impact', 'subscribe_project', 'poll_subscriptions'],
+  'reqall-intend': ['upsert_project', 'recall', 'search', 'get_record', 'remember', 'upsert_record', 'reconcile', 'upsert_link', 'list_links'],
+  'reqall-persist': ['upsert_project', 'recall', 'search', 'list_records', 'remember', 'upsert_record', 'reconcile', 'upsert_link', 'list_links'],
+  'reqall-document': ['upsert_project', 'recall', 'search', 'remember', 'upsert_record', 'upsert_link', 'list_links'],
+  'reqall-triage': ['upsert_project', 'recall', 'search', 'list_records', 'remember', 'upsert_record', 'upsert_link'],
+  'reqall-review': ['upsert_project', 'unfinished', 'list_records', 'get_record', 'reconcile', 'upsert_record', 'upsert_link'],
+  'reqall-sleep': ['upsert_project', 'sleep_candidates', 'sleep_apply'],
+  'reqall-check': ['upsert_project', 'check_project', 'reconcile', 'upsert_link'],
+  'reqall-dream': ['upsert_project', 'dream_sample', 'remember']
+}
 
 function read(rel) {
   return readFileSync(join(root, rel), 'utf8')
@@ -113,24 +77,14 @@ describe('reqall grok-bot plugin package', () => {
   })
 
   it('user-invoked skills mark disable-model-invocation', () => {
-    for (const name of ['reqall-triage', 'reqall-review', 'reqall-sleep']) {
+    for (const name of ['reqall-triage', 'reqall-review', 'reqall-sleep', 'reqall-check', 'reqall-dream']) {
       const { fields } = parseFrontmatter(read(`skills/${name}/SKILL.md`))
       assert.equal(fields['disable-model-invocation'], 'true')
     }
   })
 
   it('skills describe the family MCP operations and Grok Bot limits', () => {
-    const expected = {
-      'reqall-context': CONTEXT_OPS,
-      'reqall-intend': INTEND_OPS,
-      'reqall-persist': PERSIST_OPS,
-      'reqall-document': DOCUMENT_OPS,
-      'reqall-triage': TRIAGE_OPS,
-      'reqall-review': REVIEW_OPS,
-      'reqall-sleep': SLEEP_OPS
-    }
-
-    for (const [name, ops] of Object.entries(expected)) {
+    for (const [name, ops] of Object.entries(SKILL_OPS)) {
       const text = read(`skills/${name}/SKILL.md`)
       for (const op of ops) {
         assert.ok(text.includes(op), `${name} should mention ${op}`)
@@ -145,31 +99,26 @@ describe('reqall grok-bot plugin package', () => {
     assert.match(persist, /Never persist\s+secrets/)
     assert.match(persist, /kind/)
     assert.match(persist, /status/)
-    assert.match(persist, /record_id/)
-    assert.match(persist, /Search, then upsert/)
-    assert.match(persist, /instead of creating a second/)
+    assert.match(persist, /Update a\s+match by its `id`; create only when there is none/)
     assert.match(persist, /Reconcile intent/)
-    assert.match(persist, /--implements-->/)
-    assert.match(persist, /Never tell the user/)
+    assert.match(persist, /`work` record `implements`/)
+    assert.match(persist, /only when its write and links are confirmed/)
+    assert.match(persist, /duplicate_candidate/)
     assert.match(persist, /never\s+recreate a (saved )?record/i)
     assert.match(persist, /at most 20/)
 
     const context = read('skills/reqall-context/SKILL.md')
-    const linksIdx = context.indexOf('list_links')
-    const impactIdx = context.indexOf('call `impact`')
-    assert.ok(linksIdx !== -1 && impactIdx !== -1 && linksIdx < impactIdx)
     assert.match(context, /subscribe_project/)
     assert.match(context, /poll_subscriptions/)
     assert.match(context, /REQALL_POLL_INTERVAL_MIN/)
     assert.match(context, /reqall-intend/)
+    assert.match(context, /kind: "proc"/)
+    assert.match(context, /no SessionStart or PreToolUse hooks/)
 
     const intend = read('skills/reqall-intend/SKILL.md')
     assert.match(intend, /kind: "spec"/)
     assert.match(intend, /kind: "arch"/)
     assert.match(intend, /reqall-persist/)
-    assert.match(intend, /--implements-->/)
-    assert.match(intend, /blocking todo/)
-    assert.match(intend, /at most 20/)
     assert.match(intend, /never create it twice/)
     assert.doesNotMatch(intend, /Triggered by the ExitPlanMode/)
     assert.doesNotMatch(intend, /allowed-tools:/)
@@ -187,17 +136,16 @@ describe('reqall grok-bot plugin package', () => {
       const text = read(`skills/${name}/SKILL.md`)
       assert.match(text, /\.machine\/<short-lower-hostname>\/<os-user>/)
       assert.match(text, /cwd basename/)
+      assert.doesNotMatch(text, /record_id/, 'the server calls it id')
     }
     for (const name of linkSkills) {
       const text = read(`skills/${name}/SKILL.md`)
-      assert.match(text, /target_table/)
-      assert.match(text, /outgoing/)
-      assert.match(text, /incoming/)
-      assert.match(text, /created/)
-      assert.match(text, /existing/)
-      assert.match(text, /error/)
-      assert.match(text, /list_links/)
+      assert.match(text, /`?created`?/, name)
+      assert.match(text, /existing/, name)
+      assert.match(text, /error/, name)
     }
+    const persist = read('skills/reqall-persist/SKILL.md')
+    for (const term of [/target_table/, /outgoing/, /incoming/, /implemented_by/]) assert.match(persist, term)
 
     const sleep = read('skills/reqall-sleep/SKILL.md')
     assert.match(sleep, /work_review/)
@@ -245,10 +193,12 @@ describe('reqall grok-bot plugin package', () => {
     assert.match(agents, /Prefer native MCP OAuth/)
     assert.match(agents, /2026-08-28/)
     assert.match(agents, /fallback/)
-    assert.match(agents, /reqall login/)
-    assert.match(agents, /call `list_links` and `impact`/)
-    assert.match(agents, /call `search` first/)
-    assert.match(agents, /record_id/)
+    assert.match(agents, /Never look for another program's credentials/)
+    for (const op of ['recall', 'unfinished', 'implications', 'remember', 'reconcile']) assert.ok(agents.includes(`- \`${op}\``), op)
+    assert.match(agents, /call `search` with its path/)
+    assert.doesNotMatch(agents, /record_id/)
+    assert.match(agents, /session_id="grok-bot:/)
+    assert.match(agents, /Delegated Agents/)
     assert.match(agents, /subscribe_project/)
     assert.match(agents, /poll_subscriptions/)
     assert.match(agents, /unsubscribe_project/)
@@ -286,7 +236,6 @@ describe('reqall grok-bot plugin package', () => {
     assert.match(readme, /https:\/\/www\.cursor\.com\/agents\/mcp\/oauth\/callback/)
     assert.match(readme, /reference for other hosts/)
     assert.match(readme, /fallback/)
-    assert.match(readme, /reqall login/)
     assert.match(readme, /npm test/)
     assert.doesNotMatch(readme, /invalid redirect_uri/)
     assert.doesNotMatch(readme, /not yet on Reqall|Until those URIs|Until Reqall registers|currently fails/)
