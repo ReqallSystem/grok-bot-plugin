@@ -7,8 +7,10 @@ import { test } from 'node:test'
 const root = fileURLToPath(new URL('../', import.meta.url))
 const assets = [
   'AGENTS.md',
+  'skills/reqall-check/SKILL.md',
   'skills/reqall-context/SKILL.md',
   'skills/reqall-document/SKILL.md',
+  'skills/reqall-dream/SKILL.md',
   'skills/reqall-intend/SKILL.md',
   'skills/reqall-persist/SKILL.md',
   'skills/reqall-review/SKILL.md',
